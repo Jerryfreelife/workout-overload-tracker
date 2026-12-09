@@ -1,0 +1,16 @@
+{
+  "name": "workout-overload-tracker",
+  "version": "1.0.0",
+  "description": "重訓與飛輪「零阻力漸進超負荷與疲勞預警」GAS Web App + Google Sheets 個人訓練紀錄器",
+  "main": "src/03_WebApp.gs",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2"
+  }
+}

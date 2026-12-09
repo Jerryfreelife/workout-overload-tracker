@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f172a">
+  <title>重訓與飛輪紀錄器</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-elevated: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --brand: #38bdf8;
+      --brand-strong: #0284c7;
+      --brand-text: #04131c;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.18);
+      --neutral: #64748b;
+      --neutral-bg: rgba(100, 116, 139, 0.2);
+      --radius: 14px;
+      accent-color: var(--brand);
+      scrollbar-color: #475569 #0f172a;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin-inline: auto;
+      padding: 12px 14px 88px;
+      min-height: 100dvh;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 12px;
+    }
+
+    .app-header h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .date-chip {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-block-end: 14px;
+    }
+
+    .tab-btn {
+      min-height: 48px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--brand);
+      color: var(--brand-text);
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .status-banner {
+      display: none;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      margin-block-end: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .status-banner.info {
+      background: var(--surface-elevated);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .status-banner.success {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: #dcfce7;
+    }
+
+    .status-banner.error {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: #fee2e2;
+    }
+
+    .pr-badge {
+      display: inline-block;
+      background: var(--ok);
+      color: #052e16;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-inline-end: 6px;
+      font-size: 0.85rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-block-end: 12px;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .last-record-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .metric-pill {
+      background: var(--surface-elevated);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+
+    .metric-pill .label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .metric-pill .val {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-block-start: 2px;
+    }
+
+    .plateau-alert {
+      margin-block-start: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn);
+      color: #fef3c7;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-block-end: 14px;
+    }
+
+    .field label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font: inherit;
+      font-size: max(1rem, 1em);
+    }
+
+    .stepper-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 76px;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .stepper-row input {
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+
+    .step-btn {
+      min-height: 48px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .step-btn:active {
+      background: var(--brand);
+      color: var(--brand-text);
+    }
+
+    .preview-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      margin-block-end: 14px;
+      font-size: 0.92rem;
+    }
+
+    .preview-bar strong {
+      color: var(--brand);
+      font-size: 1.05rem;
+    }
+
+    .high-rep-hint {
+      color: var(--warn);
+      font-size: 0.85rem;
+      font-weight: 600;
+      width: 100%;
+    }
+
+    .quick-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-block-end: 8px;
+    }
+
+    .pill-btn {
+      min-height: 48px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--brand);
+      color: var(--brand-text);
+      border-color: var(--brand);
+    }
+
+    .range-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 48px;
+      cursor: pointer;
+    }
+
+    @supports not (accent-color: #38bdf8) {
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 10px;
+        border-radius: 999px;
+        background: linear-gradient(to right, var(--brand) var(--progress, 60%), #334155 var(--progress, 60%));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        height: 24px;
+        width: 24px;
+        border-radius: 50%;
+        background: var(--brand);
+        margin-top: -7px;
+      }
+    }
+
+    .rpe-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .rpe-caption strong {
+      color: var(--brand);
+      font-size: 1.15rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      min-height: 54px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--brand);
+      color: var(--brand-text);
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 組間休息計時器 */
+    .rest-timer-panel {
+      display: none;
+      background: #0f2942;
+      border: 2px solid var(--brand);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-block-end: 14px;
+    }
+
+    .rest-timer-panel.visible {
+      display: block;
+    }
+
+    .timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-block-end: 8px;
+    }
+
+    .timer-display {
+      font-size: 2.2rem;
+      font-weight: 900;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      margin-block: 6px 10px;
+      color: #e0f2fe;
+    }
+
+    .timer-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-block-end: 8px;
+    }
+
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* ACWR 燈號卡片 */
+    .acwr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-block-end: 12px;
+    }
+
+    .acwr-card {
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .acwr-card.status-OPTIMAL {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+    }
+
+    .acwr-card.status-CAUTION {
+      border-color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .acwr-card.status-OVERLOAD_WARNING {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .acwr-card.status-UNDERLOAD,
+    .acwr-card.status-CALIBRATING {
+      border-color: var(--neutral);
+      background: var(--neutral-bg);
+    }
+
+    .acwr-track {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .acwr-value {
+      font-size: 1.7rem;
+      font-weight: 900;
+      margin-block: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .acwr-badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      margin-block-end: 6px;
+    }
+
+    .acwr-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* 肌群週組數長條圖 */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 68px;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .bar-track {
+      height: 16px;
+      background: var(--surface-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--brand-strong), var(--brand));
+      border-radius: 999px;
+      min-width: 0;
+      transition: width 0.25s ease;
+    }
+
+    .bar-val {
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 近 5 筆歷史紀錄 */
+    .history-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-elevated);
+      border-radius: 10px;
+    }
+
+    .history-meta {
+      min-width: 0;
+    }
+
+    .history-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .history-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      word-break: break-word;
+    }
+
+    .delete-btn {
+      min-height: 48px;
+      min-width: 68px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--danger);
+      background: transparent;
+      color: #fca5a5;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .delete-btn.confirming {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .empty-hint {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin: 4px 0;
+    }
+
+    @media (pointer: coarse) {
+      .tab-btn,
+      select,
+      input[type="number"],
+      input[type="text"],
+      .step-btn,
+      .pill-btn,
+      .secondary-btn,
+      .delete-btn {
+        min-height: 52px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <h1>重訓與飛輪紀錄器</h1>
+      <span id="todayChip" class="date-chip">載入中…</span>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="功能頁籤">
+      <button type="button" class="tab-btn" id="tab-strength" role="tab" aria-selected="true" aria-controls="panel-strength">重訓紀錄</button>
+      <button type="button" class="tab-btn" id="tab-cardio" role="tab" aria-selected="false" aria-controls="panel-cardio">飛輪紀錄</button>
+      <button type="button" class="tab-btn" id="tab-dashboard" role="tab" aria-selected="false" aria-controls="panel-dashboard">週趨勢燈號</button>
+    </nav>
+
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+    <!-- 組間休息計時器 -->
+    <section id="restTimerPanel" class="rest-timer-panel" aria-label="組間休息計時器">
+      <div class="timer-header">
+        <strong>組間休息計時器</strong>
+        <button type="button" id="timerCloseBtn" class="secondary-btn">關閉</button>
+      </div>
+      <div id="timerDisplay" class="timer-display">01:30</div>
+      <div class="timer-actions">
+        <button type="button" class="pill-btn timer-preset" data-seconds="60">60 秒</button>
+        <button type="button" class="pill-btn timer-preset" data-seconds="90">90 秒</button>
+        <button type="button" class="pill-btn timer-preset" data-seconds="120">120 秒</button>
+      </div>
+      <div class="timer-controls">
+        <button type="button" id="timerToggleBtn" class="secondary-btn">暫停</button>
+        <button type="button" id="timerResetBtn" class="secondary-btn">重設</button>
+      </div>
+    </section>
+
+    <!-- 頁籤 1：重訓紀錄 -->
+    <section id="panel-strength" role="tabpanel" aria-labelledby="tab-strength">
+      <form id="strengthForm" novalidate>
+        <div class="card">
+          <div class="field" style="margin-block-end: 0;">
+            <label for="strengthExercise">選擇重訓動作</label>
+            <select id="strengthExercise" name="exercise_id" required></select>
+          </div>
+        </div>
+
+        <div id="strengthLastCard" class="card" aria-live="polite">
+          <div class="card-title">
+            <span>上次紀錄</span>
+            <span id="strengthLastDate">—</span>
+          </div>
+          <div id="strengthLastBody" class="empty-hint">載入資料中…</div>
+          <div id="strengthPlateauBox" class="plateau-alert" hidden></div>
+        </div>
+
+        <div class="card">
+          <div class="field">
+            <label for="strengthWeight">重量 (kg)</label>
+            <div class="stepper-row">
+              <button type="button" id="weightMinusBtn" class="step-btn">-2.5</button>
+              <input type="number" id="strengthWeight" name="weight_kg" inputmode="decimal" step="0.5" min="0" value="20" required>
+              <button type="button" id="weightPlusBtn" class="step-btn">+2.5</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="strengthReps">每組次數 (reps)</label>
+            <div class="stepper-row">
+              <button type="button" id="repsMinusBtn" class="step-btn">-1</button>
+              <input type="number" id="strengthReps" name="reps" inputmode="numeric" step="1" min="1" value="10" required>
+              <button type="button" id="repsPlusBtn" class="step-btn">+1</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="strengthSets">組數 (sets)</label>
+            <div class="stepper-row">
+              <button type="button" id="setsMinusBtn" class="step-btn">-1</button>
+              <input type="number" id="strengthSets" name="sets" inputmode="numeric" step="1" min="1" value="3" required>
+              <button type="button" id="setsPlusBtn" class="step-btn">+1</button>
+            </div>
+          </div>
+
+          <div class="preview-bar" aria-live="polite">
+            <span>預估訓練量：<strong id="strengthVolPreview">600 kg</strong></span>
+            <span>e1RM：<strong id="strengthE1rmPreview">26.7 kg</strong></span>
+            <span id="highRepWarningHint" class="high-rep-hint" hidden>次數 > 12：e1RM 僅供參考，不觸發 PR 認定</span>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="strengthRpe">RPE（選填 1–10）</label>
+              <input type="number" id="strengthRpe" name="rpe" inputmode="numeric" min="1" max="10" step="0.5" placeholder="例：8">
+            </div>
+            <div class="field">
+              <label for="strengthNote">備註（選填）</label>
+              <input type="text" id="strengthNote" name="note" maxlength="120" placeholder="例：左肩微緊">
+            </div>
+          </div>
+
+          <button type="submit" id="strengthSubmitBtn" class="primary-btn">儲存本組</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 頁籤 2：飛輪紀錄 -->
+    <section id="panel-cardio" role="tabpanel" aria-labelledby="tab-cardio" hidden>
+      <form id="cardioForm" novalidate>
+        <div class="card">
+          <div class="field">
+            <label for="cardioExercise">選擇有氧／飛輪項目</label>
+            <select id="cardioExercise" name="exercise_id" required></select>
+          </div>
+          <div id="cardioLastInfo" class="empty-hint">尚無上次紀錄</div>
+        </div>
+
+        <div class="card">
+          <div class="field">
+            <label for="cardioDuration">運動時間（分鐘）</label>
+            <div class="quick-pills" role="group" aria-label="快速選擇時間">
+              <button type="button" class="pill-btn duration-pill" data-min="20">20 分</button>
+              <button type="button" class="pill-btn duration-pill active" data-min="30">30 分</button>
+              <button type="button" class="pill-btn duration-pill" data-min="45">45 分</button>
+              <button type="button" class="pill-btn duration-pill" data-min="60">60 分</button>
+            </div>
+            <div class="stepper-row">
+              <button type="button" id="durMinusBtn" class="step-btn">-5</button>
+              <input type="number" id="cardioDuration" name="duration_min" inputmode="numeric" min="1" step="1" value="30" required>
+              <button type="button" id="durPlusBtn" class="step-btn">+5</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cardioRpe">主觀費力程度 RPE（1–10）</label>
+            <div class="range-wrap">
+              <input type="range" id="cardioRpe" name="rpe" min="1" max="10" step="1" value="6">
+              <div class="rpe-caption">
+                <span>RPE <strong id="cardioRpeVal">6</strong></span>
+                <span id="cardioRpeDesc">中等偏累（呼吸加快、可短句交談）</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-bar" aria-live="polite">
+            <span>本次 Session Load：</span>
+            <strong id="cardioLoadPreview">180 AU</strong>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="cardioAvgHr">平均心率（選填）</label>
+              <input type="number" id="cardioAvgHr" name="avg_hr" inputmode="numeric" min="30" max="240" placeholder="bpm">
+            </div>
+            <div class="field">
+              <label for="cardioMaxHr">最大心率（選填）</label>
+              <input type="number" id="cardioMaxHr" name="max_hr" inputmode="numeric" min="30" max="250" placeholder="bpm">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cardioNote">備註（選填）</label>
+            <input type="text" id="cardioNote" name="note" maxlength="120" placeholder="例：高轉速間歇">
+          </div>
+
+          <button type="submit" id="cardioSubmitBtn" class="primary-btn">儲存飛輪紀錄</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 頁籤 3：週趨勢與疲勞燈號 -->
+    <section id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+      <div class="acwr-grid" id="acwrCards">
+        <article id="acwrStrengthCard" class="acwr-card status-CALIBRATING">
+          <div class="acwr-track">重訓 ACWR</div>
+          <div id="acwrStrengthVal" class="acwr-value">—</div>
+          <div id="acwrStrengthBadge" class="acwr-badge">基準建立中</div>
+          <div id="acwrStrengthSub" class="acwr-sub">7日 0 / 週均 0 kg</div>
+        </article>
+        <article id="acwrCardioCard" class="acwr-card status-CALIBRATING">
+          <div class="acwr-track">飛輪 ACWR</div>
+          <div id="acwrCardioVal" class="acwr-value">—</div>
+          <div id="acwrCardioBadge" class="acwr-badge">基準建立中</div>
+          <div id="acwrCardioSub" class="acwr-sub">7日 0 / 週均 0 AU</div>
+        </article>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>本週各肌群總組數</span>
+          <span id="weeklyTotalsText">0 組 · 0 kg</span>
+        </div>
+        <div id="muscleBarList" class="bar-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>近 5 筆訓練紀錄</span>
+          <button type="button" id="refreshStateBtn" class="secondary-btn" style="min-height: 36px; padding: 4px 10px; font-size: 0.82rem;">重新整理</button>
+        </div>
+        <ul id="recentLogsList" class="history-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var RPE_DESCRIPTIONS = {
+        1: '非常輕鬆（散步等級）',
+        2: '輕鬆（完全不喘）',
+        3: '輕度暖身（可輕鬆長談）',
+        4: '輕中度（微微出汗）',
+        5: '中等（有感出力）',
+        6: '中等偏累（呼吸加快、可短句交談）',
+        7: '偏硬（需專注維持節奏）',
+        8: '高強度（難以說話）',
+        9: '極吃力（接近力竭）',
+        10: '極限衝刺（全力以赴）'
+      };
+
+      var STATUS_LABELS = {
+        CALIBRATING: '基準建立中',
+        UNDERLOAD: '減量期／偏低',
+        OPTIMAL: '安全漸進',
+        CAUTION: '留意恢復',
+        OVERLOAD_WARNING: '過度負荷警示'
+      };
+
+      var appState = null;
+      var activeTab = 'strength';
+      var isSubmitting = false;
+      var pendingStrengthReqId = null;
+      var pendingCardioReqId = null;
+      var pendingDeleteKey = null;
+
+      var timerState = {
+        totalSeconds: 90,
+        remainingSeconds: 90,
+        running: false,
+        intervalId: null
+      };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function generateClientReqId() {
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+          return crypto.randomUUID();
+        }
+        return 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+      }
+
+      function showBanner(type, message, isPr) {
+        var banner = $('statusBanner');
+        banner.className = 'status-banner visible ' + type;
+        banner.textContent = '';
+        if (isPr) {
+          var badge = document.createElement('span');
+          badge.className = 'pr-badge';
+          badge.textContent = 'NEW PR!';
+          banner.appendChild(badge);
+        }
+        banner.appendChild(document.createTextNode(message));
+      }
+
+      function clearBanner() {
+        var banner = $('statusBanner');
+        banner.className = 'status-banner';
+        banner.textContent = '';
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        var names = ['strength', 'cardio', 'dashboard'];
+        for (var i = 0; i < names.length; i++) {
+          var name = names[i];
+          var isCurrent = name === tabName;
+          $('tab-' + name).setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+          $('panel-' + name).hidden = !isCurrent;
+        }
+      }
+
+      function getSelectedStrengthExercise() {
+        if (!appState || !appState.exercises) {
+          return null;
+        }
+        var id = $('strengthExercise').value;
+        for (var i = 0; i < appState.exercises.length; i++) {
+          if (appState.exercises[i].exercise_id === id) {
+            return appState.exercises[i];
+          }
+        }
+        return null;
+      }
+
+      function updateStrengthPreview() {
+        var w = Number($('strengthWeight').value) || 0;
+        var r = Math.max(1, Math.floor(Number($('strengthReps').value) || 1));
+        var s = Math.max(1, Math.floor(Number($('strengthSets').value) || 1));
+        var vol = Math.round(w * r * s * 10) / 10;
+        var e1rm = r === 1 ? w : Math.round(w * (1 + r / 30) * 10) / 10;
+        $('strengthVolPreview').textContent = vol + ' kg';
+        $('strengthE1rmPreview').textContent = e1rm + ' kg';
+        $('highRepWarningHint').hidden = r <= 12;
+      }
+
+      function renderStrengthExerciseContext(prefillForm) {
+        var ex = getSelectedStrengthExercise();
+        if (!ex) {
+          $('strengthLastBody').textContent = '請先於 Config_Exercises 新增啟用中的重訓動作。';
+          $('strengthPlateauBox').hidden = true;
+          return;
+        }
+        var step = ex.min_weight_step_kg > 0 ? ex.min_weight_step_kg : 2.5;
+        $('weightMinusBtn').textContent = '-' + step;
+        $('weightPlusBtn').textContent = '+' + step;
+        $('strengthWeight').step = String(step);
+
+        var stats = (appState.strengthStatsByExercise && appState.strengthStatsByExercise[ex.exercise_id]) || null;
+        var lastLog = stats ? stats.lastLog : null;
+
+        if (lastLog) {
+          $('strengthLastDate').textContent = lastLog.date + '（' + ex.muscle_group + '）';
+          var grid = document.createElement('div');
+          grid.className = 'last-record-grid';
+          var metrics = [
+            { label: '上次重量', val: lastLog.weight_kg + ' kg' },
+            { label: '次數 × 組數', val: lastLog.reps + ' × ' + lastLog.sets },
+            { label: 'e1RM', val: lastLog.est_1rm_kg + ' kg' }
+          ];
+          for (var i = 0; i < metrics.length; i++) {
+            var pill = document.createElement('div');
+            pill.className = 'metric-pill';
+            var l = document.createElement('span');
+            l.className = 'label';
+            l.textContent = metrics[i].label;
+            var v = document.createElement('span');
+            v.className = 'val';
+            v.textContent = metrics[i].val;
+            pill.appendChild(l);
+            pill.appendChild(v);
+            grid.appendChild(pill);
+          }
+          var container = $('strengthLastBody');
+          container.textContent = '';
+          container.appendChild(grid);
+
+          if (prefillForm) {
+            $('strengthWeight').value = String(lastLog.weight_kg);
+            $('strengthReps').value = String(lastLog.reps);
+            $('strengthSets').value = String(lastLog.sets);
+          }
+        } else {
+          $('strengthLastDate').textContent = ex.muscle_group;
+          $('strengthLastBody').textContent = '尚無歷史紀錄，送出後將建立首次基準。';
+          if (prefillForm) {
+            $('strengthWeight').value = '20';
+            $('strengthReps').value = '10';
+            $('strengthSets').value = '3';
+          }
+        }
+
+        var plateauBox = $('strengthPlateauBox');
+        if (stats && stats.isPlateau) {
+          plateauBox.textContent = stats.plateauMessage;
+          plateauBox.hidden = false;
+        } else {
+          plateauBox.textContent = '';
+          plateauBox.hidden = true;
+        }
+
+        updateStrengthPreview();
+      }
+
+      function renderCardioContext(prefillForm) {
+        var id = $('cardioExercise').value;
+        var stats = (appState && appState.cardioStatsByExercise && appState.cardioStatsByExercise[id]) || null;
+        var last = stats ? stats.lastLog : null;
+        if (last) {
+          $('cardioLastInfo').textContent =
+            '上次（' + last.date + '）：' + last.duration_min + ' 分鐘 · RPE ' + last.rpe + '（' + last.session_load_au + ' AU）';
+          if (prefillForm) {
+            $('cardioDuration').value = String(last.duration_min);
+            $('cardioRpe').value = String(last.rpe);
+            syncDurationPills(last.duration_min);
+          }
+        } else {
+          $('cardioLastInfo').textContent = '尚無上次紀錄，可直接選時間與 RPE 開始記錄。';
+        }
+        updateCardioPreview();
+      }
+
+      function syncDurationPills(minutes) {
+        var pills = document.querySelectorAll('.duration-pill');
+        for (var i = 0; i < pills.length; i++) {
+          var isMatch = Number(pills[i].getAttribute('data-min')) === Number(minutes);
+          pills[i].classList.toggle('active', isMatch);
+        }
+      }
+
+      function updateCardioPreview() {
+        var dur = Math.max(1, Number($('cardioDuration').value) || 0);
+        var rpe = Number($('cardioRpe').value) || 1;
+        $('cardioRpeVal').textContent = String(rpe);
+        $('cardioRpeDesc').textContent = RPE_DESCRIPTIONS[rpe] || '';
+        $('cardioLoadPreview').textContent = Math.round(dur * rpe * 10) / 10 + ' AU';
+        var slider = $('cardioRpe');
+        slider.style.setProperty('--progress', ((rpe - 1) / 9) * 100 + '%');
+      }
+
+      function renderAcwrCard(prefix, detail, unit) {
+        var card = $(prefix + 'Card');
+        var status = (detail && detail.status) || 'CALIBRATING';
+        card.className = 'acwr-card status-' + status;
+        $(prefix + 'Val').textContent = detail && detail.acwr !== null && detail.acwr !== undefined
+          ? detail.acwr.toFixed(2)
+          : '—';
+        $(prefix + 'Badge').textContent = STATUS_LABELS[status] || status;
+        $(prefix + 'Sub').textContent =
+          '7日 ' + (detail ? detail.acuteLoad : 0) + ' / 週均 ' + (detail ? detail.chronicWeeklyAvg : 0) + ' ' + unit;
+      }
+
+      function renderDashboard() {
+        if (!appState) {
+          return;
+        }
+        renderAcwrCard('acwrStrength', appState.acwr && appState.acwr.strength, 'kg');
+        renderAcwrCard('acwrCardio', appState.acwr && appState.acwr.cardio, 'AU');
+
+        var summary = appState.weeklySummary || { strength_sets: 0, strength_volume_kg: 0 };
+        $('weeklyTotalsText').textContent = summary.strength_sets + ' 組 · ' + summary.strength_volume_kg + ' kg';
+
+        var barList = $('muscleBarList');
+        barList.textContent = '';
+        var groups = appState.weeklyMuscleSets || [];
+        var maxSets = 1;
+        for (var i = 0; i < groups.length; i++) {
+          if (groups[i].sets > maxSets) {
+            maxSets = groups[i].sets;
+          }
+        }
+        for (var j = 0; j < groups.length; j++) {
+          var g = groups[j];
+          var row = document.createElement('div');
+          row.className = 'bar-row';
+
+          var nameEl = document.createElement('span');
+          nameEl.textContent = g.muscleGroup;
+
+          var track = document.createElement('div');
+          track.className = 'bar-track';
+          var fill = document.createElement('div');
+          fill.className = 'bar-fill';
+          fill.style.width = (g.sets > 0 ? Math.max(6, Math.round((g.sets / maxSets) * 100)) : 0) + '%';
+          track.appendChild(fill);
+
+          var valEl = document.createElement('span');
+          valEl.className = 'bar-val';
+          valEl.textContent = g.sets + ' 組';
+
+          row.appendChild(nameEl);
+          row.appendChild(track);
+          row.appendChild(valEl);
+          barList.appendChild(row);
+        }
+
+        var listEl = $('recentLogsList');
+        listEl.textContent = '';
+        var logs = appState.recentLogs || [];
+        if (logs.length === 0) {
+          var emptyLi = document.createElement('li');
+          emptyLi.className = 'empty-hint';
+          emptyLi.textContent = '尚無訓練紀錄。';
+          listEl.appendChild(emptyLi);
+          return;
+        }
+
+        for (var k = 0; k < logs.length; k++) {
+          (function (item) {
+            var li = document.createElement('li');
+            li.className = 'history-item';
+
+            var meta = document.createElement('div');
+            meta.className = 'history-meta';
+
+            var title = document.createElement('div');
+            title.className = 'history-title';
+            if (item.is_pr) {
+              var pr = document.createElement('span');
+              pr.className = 'pr-badge';
+              pr.textContent = 'PR';
+              title.appendChild(pr);
+            }
+            title.appendChild(document.createTextNode(item.exercise_name + ' · ' + item.date));
+
+            var sub = document.createElement('div');
+            sub.className = 'history-sub';
+            sub.textContent = item.summary + (item.note ? '｜' + item.note : '');
+
+            meta.appendChild(title);
+            meta.appendChild(sub);
+
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'delete-btn';
+            var key = item.category + ':' + item.log_id;
+            delBtn.textContent = pendingDeleteKey === key ? '確認刪除' : '刪除';
+            if (pendingDeleteKey === key) {
+              delBtn.classList.add('confirming');
+            }
+            delBtn.addEventListener('click', function () {
+              handleDeleteLog(item.category, item.log_id);
+            });
+
+            li.appendChild(meta);
+            li.appendChild(delBtn);
+            listEl.appendChild(li);
+          })(logs[k]);
+        }
+      }
+
+      function populateExerciseSelects(preserveSelection) {
+        var prevStrength = preserveSelection ? $('strengthExercise').value : '';
+        var prevCardio = preserveSelection ? $('cardioExercise').value : '';
+
+        var strengthSel = $('strengthExercise');
+        var cardioSel = $('cardioExercise');
+        strengthSel.textContent = '';
+        cardioSel.textContent = '';
+
+        var exercises = (appState && appState.exercises) || [];
+        for (var i = 0; i < exercises.length; i++) {
+          var ex = exercises[i];
+          var opt = document.createElement('option');
+          opt.value = ex.exercise_id;
+          opt.textContent = ex.category === 'STRENGTH'
+            ? ex.name + '（' + ex.muscle_group + '）'
+            : ex.name;
+          if (ex.category === 'STRENGTH') {
+            strengthSel.appendChild(opt);
+          } else {
+            cardioSel.appendChild(opt);
+          }
+        }
+
+        if (prevStrength) {
+          strengthSel.value = prevStrength;
+        }
+        if (prevCardio) {
+          cardioSel.value = prevCardio;
+        }
+      }
+
+      function applyState(stateData, prefillForm) {
+        appState = stateData;
+        $('todayChip').textContent = stateData.today || '今日';
+        populateExerciseSelects(true);
+        renderStrengthExerciseContext(prefillForm);
+        renderCardioContext(prefillForm);
+        renderDashboard();
+      }
+
+      /* 組間休息計時器 */
+      function formatSeconds(sec) {
+        var m = Math.floor(sec / 60);
+        var s = sec % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function updateTimerView() {
+        $('timerDisplay').textContent = formatSeconds(timerState.remainingSeconds);
+        $('timerToggleBtn').textContent = timerState.running ? '暫停' : '繼續';
+      }
+
+      function stopTimerInterval() {
+        if (timerState.intervalId !== null) {
+          clearInterval(timerState.intervalId);
+          timerState.intervalId = null;
+        }
+        timerState.running = false;
+      }
+
+      function startRestTimer(seconds) {
+        stopTimerInterval();
+        timerState.totalSeconds = seconds;
+        timerState.remainingSeconds = seconds;
+        timerState.running = true;
+        $('restTimerPanel').classList.add('visible');
+        updateTimerView();
+        timerState.intervalId = setInterval(function () {
+          if (timerState.remainingSeconds <= 1) {
+            timerState.remainingSeconds = 0;
+            stopTimerInterval();
+            updateTimerView();
+            showBanner('info', '組間休息結束，準備下一組！', false);
+            return;
+          }
+          timerState.remainingSeconds -= 1;
+          updateTimerView();
+        }, 1000);
+      }
+
+      function openRestTimerPrompt() {
+        stopTimerInterval();
+        timerState.totalSeconds = 90;
+        timerState.remainingSeconds = 90;
+        $('restTimerPanel').classList.add('visible');
+        updateTimerView();
+        $('timerToggleBtn').textContent = '開始 90 秒';
+      }
+
+      function setBusy(busy) {
+        isSubmitting = busy;
+        $('strengthSubmitBtn').disabled = busy;
+        $('cardioSubmitBtn').disabled = busy;
+        $('strengthSubmitBtn').textContent = busy ? '儲存中…' : '儲存本組';
+        $('cardioSubmitBtn').textContent = busy ? '儲存中…' : '儲存飛輪紀錄';
+      }
+
+      function loadInitState() {
+        showBanner('info', '正在載入訓練資料…', false);
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (!res || !res.success) {
+              showBanner('error', (res && (res.message || res.error)) || '載入失敗', false);
+              return;
+            }
+            clearBanner();
+            applyState(res.data, true);
+          })
+          .withFailureHandler(function (err) {
+            showBanner('error', (err && err.message) || '連線失敗，請檢查網路', false);
+          })
+          .getInitState();
+      }
+
+      function handleStrengthSubmit(event) {
+        event.preventDefault();
+        if (isSubmitting) {
+          return;
+        }
+        var exerciseId = $('strengthExercise').value;
+        var weightKg = Number($('strengthWeight').value);
+        var reps = Number($('strengthReps').value);
+        var sets = Number($('strengthSets').value);
+        var rpeRaw = $('strengthRpe').value.trim();
+        var note = $('strengthNote').value.trim();
+
+        if (!exerciseId) {
+          showBanner('error', '請選擇重訓動作', false);
+          return;
+        }
+        if (isNaN(weightKg) || weightKg < 0 || isNaN(reps) || reps < 1 || isNaN(sets) || sets < 1) {
+          showBanner('error', '請確認重量 ≥ 0、次數 ≥ 1、組數 ≥ 1', false);
+          return;
+        }
+        if (rpeRaw !== '' && (isNaN(Number(rpeRaw)) || Number(rpeRaw) < 1 || Number(rpeRaw) > 10)) {
+          showBanner('error', 'RPE 須介於 1 至 10 之間', false);
+          return;
+        }
+
+        if (!pendingStrengthReqId) {
+          pendingStrengthReqId = generateClientReqId();
+        }
+        var payload = {
+          client_req_id: pendingStrengthReqId,
+          exercise_id: exerciseId,
+          weight_kg: weightKg,
+          reps: Math.floor(reps),
+          sets: Math.floor(sets),
+          rpe: rpeRaw === '' ? '' : Number(rpeRaw),
+          note: note
+        };
+
+        setBusy(true);
+        showBanner('info', '正在寫入重訓紀錄…', false);
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setBusy(false);
+            if (!res || !res.success) {
+              if (res && res.code === 'IDEMPOTENCY_CONFLICT') {
+                pendingStrengthReqId = null;
+              }
+              showBanner('error', (res && (res.message || res.error)) || '儲存失敗', false);
+              return;
+            }
+            pendingStrengthReqId = null;
+            $('strengthNote').value = '';
+            applyState(res.data, false);
+            var rec = res.record || {};
+            var msg = '已儲存！訓練量 ' + rec.volume_kg + ' kg · e1RM ' + rec.est_1rm_kg + ' kg';
+            if (rec.highRepWarning) {
+              msg += '（高次數不列 PR）';
+            }
+            showBanner('success', msg, Boolean(rec.is_pr));
+            openRestTimerPrompt();
+          })
+          .withFailureHandler(function (err) {
+            setBusy(false);
+            showBanner('error', (err && err.message) || '網路異常，再按一次儲存不會重複寫入', false);
+          })
+          .logStrengthSet(payload);
+      }
+
+      function handleCardioSubmit(event) {
+        event.preventDefault();
+        if (isSubmitting) {
+          return;
+        }
+        var exerciseId = $('cardioExercise').value;
+        var durationMin = Number($('cardioDuration').value);
+        var rpe = Number($('cardioRpe').value);
+        var avgHrRaw = $('cardioAvgHr').value.trim();
+        var maxHrRaw = $('cardioMaxHr').value.trim();
+        var note = $('cardioNote').value.trim();
+
+        if (!exerciseId) {
+          showBanner('error', '請選擇飛輪／有氧項目', false);
+          return;
+        }
+        if (isNaN(durationMin) || durationMin < 1 || isNaN(rpe) || rpe < 1 || rpe > 10) {
+          showBanner('error', '請確認時間 ≥ 1 分鐘、RPE 介於 1–10', false);
+          return;
+        }
+
+        if (!pendingCardioReqId) {
+          pendingCardioReqId = generateClientReqId();
+        }
+        var payload = {
+          client_req_id: pendingCardioReqId,
+          exercise_id: exerciseId,
+          duration_min: durationMin,
+          rpe: rpe,
+          avg_hr: avgHrRaw === '' ? '' : Number(avgHrRaw),
+          max_hr: maxHrRaw === '' ? '' : Number(maxHrRaw),
+          note: note
+        };
+
+        setBusy(true);
+        showBanner('info', '正在寫入飛輪紀錄…', false);
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setBusy(false);
+            if (!res || !res.success) {
+              if (res && res.code === 'IDEMPOTENCY_CONFLICT') {
+                pendingCardioReqId = null;
+              }
+              showBanner('error', (res && (res.message || res.error)) || '儲存失敗', false);
+              return;
+            }
+            pendingCardioReqId = null;
+            $('cardioNote').value = '';
+            applyState(res.data, false);
+            var rec = res.record || {};
+            showBanner('success', '已儲存！本次負荷 ' + rec.session_load_au + ' AU', false);
+          })
+          .withFailureHandler(function (err) {
+            setBusy(false);
+            showBanner('error', (err && err.message) || '網路異常，再按一次儲存不會重複寫入', false);
+          })
+          .logCardioSession(payload);
+      }
+
+      function handleDeleteLog(category, logId) {
+        var key = category + ':' + logId;
+        if (pendingDeleteKey !== key) {
+          pendingDeleteKey = key;
+          renderDashboard();
+          return;
+        }
+        pendingDeleteKey = null;
+        showBanner('info', '正在刪除紀錄…', false);
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (!res || !res.success) {
+              showBanner('error', (res && (res.message || res.error)) || '刪除失敗', false);
+              return;
+            }
+            applyState(res.data, false);
+            showBanner('success', '已刪除該筆誤記紀錄', false);
+          })
+          .withFailureHandler(function (err) {
+            showBanner('error', (err && err.message) || '刪除失敗，請稍後再試', false);
+          })
+          .deleteLastLog(category, logId);
+      }
+
+      function bindEvents() {
+        $('tab-strength').addEventListener('click', function () { switchTab('strength'); });
+        $('tab-cardio').addEventListener('click', function () { switchTab('cardio'); });
+        $('tab-dashboard').addEventListener('click', function () { switchTab('dashboard'); });
+
+        $('strengthExercise').addEventListener('change', function () {
+          pendingStrengthReqId = null;
+          renderStrengthExerciseContext(true);
+        });
+
+        $('weightMinusBtn').addEventListener('click', function () {
+          var ex = getSelectedStrengthExercise();
+          var step = (ex && ex.min_weight_step_kg > 0) ? ex.min_weight_step_kg : 2.5;
+          var next = Math.max(0, Math.round(((Number($('strengthWeight').value) || 0) - step) * 10) / 10);
+          $('strengthWeight').value = String(next);
+          pendingStrengthReqId = null;
+          updateStrengthPreview();
+        });
+
+        $('weightPlusBtn').addEventListener('click', function () {
+          var ex = getSelectedStrengthExercise();
+          var step = (ex && ex.min_weight_step_kg > 0) ? ex.min_weight_step_kg : 2.5;
+          var next = Math.round(((Number($('strengthWeight').value) || 0) + step) * 10) / 10;
+          $('strengthWeight').value = String(next);
+          pendingStrengthReqId = null;
+          updateStrengthPreview();
+        });
+
+        $('repsMinusBtn').addEventListener('click', function () {
+          var next = Math.max(1, (Math.floor(Number($('strengthReps').value) || 1)) - 1);
+          $('strengthReps').value = String(next);
+          pendingStrengthReqId = null;
+          updateStrengthPreview();
+        });
+
+        $('repsPlusBtn').addEventListener('click', function () {
+          var next = (Math.floor(Number($('strengthReps').value) || 1)) + 1;
+          $('strengthReps').value = String(next);
+          pendingStrengthReqId = null;
+          updateStrengthPreview();
+        });
+
+        $('setsMinusBtn').addEventListener('click', function () {
+          var next = Math.max(1, (Math.floor(Number($('strengthSets').value) || 1)) - 1);
+          $('strengthSets').value = String(next);
+          pendingStrengthReqId = null;
+          updateStrengthPreview();
+        });
+
+        $('setsPlusBtn').addEventListener('click', function () {
+          var next = (Math.floor(Number($('strengthSets').value) || 1)) + 1;
+          $('strengthSets').value = String(next);
+          pendingStrengthReqId = null;
+          updateStrengthPreview();
+        });
+
+        ['strengthWeight', 'strengthReps', 'strengthSets'].forEach(function (id) {
+          $(id).addEventListener('input', function () {
+            pendingStrengthReqId = null;
+            updateStrengthPreview();
+          });
+        });
+
+        $('strengthForm').addEventListener('submit', handleStrengthSubmit);
+
+        $('cardioExercise').addEventListener('change', function () {
+          pendingCardioReqId = null;
+          renderCardioContext(true);
+        });
+
+        var durationPills = document.querySelectorAll('.duration-pill');
+        for (var i = 0; i < durationPills.length; i++) {
+          durationPills[i].addEventListener('click', function (e) {
+            var mins = Number(e.currentTarget.getAttribute('data-min'));
+            $('cardioDuration').value = String(mins);
+            syncDurationPills(mins);
+            pendingCardioReqId = null;
+            updateCardioPreview();
+          });
+        }
+
+        $('durMinusBtn').addEventListener('click', function () {
+          var next = Math.max(1, (Number($('cardioDuration').value) || 5) - 5);
+          $('cardioDuration').value = String(next);
+          syncDurationPills(next);
+          pendingCardioReqId = null;
+          updateCardioPreview();
+        });
+
+        $('durPlusBtn').addEventListener('click', function () {
+          var next = (Number($('cardioDuration').value) || 0) + 5;
+          $('cardioDuration').value = String(next);
+          syncDurationPills(next);
+          pendingCardioReqId = null;
+          updateCardioPreview();
+        });
+
+        $('cardioDuration').addEventListener('input', function () {
+          syncDurationPills(Number($('cardioDuration').value));
+          pendingCardioReqId = null;
+          updateCardioPreview();
+        });
+
+        $('cardioRpe').addEventListener('input', function () {
+          pendingCardioReqId = null;
+          updateCardioPreview();
+        });
+
+        $('cardioForm').addEventListener('submit', handleCardioSubmit);
+
+        var timerPresets = document.querySelectorAll('.timer-preset');
+        for (var j = 0; j < timerPresets.length; j++) {
+          timerPresets[j].addEventListener('click', function (e) {
+            var sec = Number(e.currentTarget.getAttribute('data-seconds'));
+            startRestTimer(sec);
+          });
+        }
+
+        $('timerToggleBtn').addEventListener('click', function () {
+          if (timerState.running) {
+            stopTimerInterval();
+            updateTimerView();
+          } else {
+            startRestTimer(timerState.remainingSeconds > 0 ? timerState.remainingSeconds : timerState.totalSeconds);
+          }
+        });
+
+        $('timerResetBtn').addEventListener('click', function () {
+          stopTimerInterval();
+          timerState.remainingSeconds = timerState.totalSeconds;
+          updateTimerView();
+        });
+
+        $('timerCloseBtn').addEventListener('click', function () {
+          stopTimerInterval();
+          $('restTimerPanel').classList.remove('visible');
+        });
+
+        $('refreshStateBtn').addEventListener('click', loadInitState);
+      }
+
+      bindEvents();
+      updateStrengthPreview();
+      updateCardioPreview();
+      loadInitState();
+    })();
+  </script>
+</body>
+</html>

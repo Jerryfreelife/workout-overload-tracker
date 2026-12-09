@@ -1,0 +1,10 @@
+**/**
+!src/**
+tests/**
+docs/**
+*.md
+package*.json
+.gitignore
+.git/**
+.github/**
+.system_generated/**

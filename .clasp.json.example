@@ -1,0 +1,17 @@
+{
+  "scriptId": "YOUR_APPS_SCRIPT_PROJECT_ID",
+  "rootDir": "src",
+  "parentId": "OPTIONAL_BOUND_SPREADSHEET_OR_DOC_ID",
+  "scriptExtensions": [
+    ".js",
+    ".gs"
+  ],
+  "htmlExtensions": [
+    ".html"
+  ],
+  "jsonExtensions": [
+    ".json"
+  ],
+  "filePushOrder": [],
+  "skipSubdirectories": false
+}
