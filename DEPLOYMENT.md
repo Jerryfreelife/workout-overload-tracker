@@ -21,3 +21,9 @@ Windows 命令及 source equality 用法見 [技術參考](CODEX_GAS_INTEGRATION
   2. 執行 `runAllTests()` 驗證 GAS 環境 5 項單元測試全數 PASS。
   3. 選配：執行 `setupWeeklyTrigger()` 啟用每週日 21:00 自動彙整；如需收信週報，於 Script Properties 設定 `WEEKLY_REPORT_EMAIL`。
   4. 部署為 Web App，於手機瀏覽器開啟連結並「加入主畫面」。
+
+## 驗收與發版檢核
+
+- 本機與 GitHub Actions CI 皆以 `npm test`（Node.js 24+）驗證全部單元測試（含 `src/99_Tests.gs` 五項必過案例、Sheets Safety 測試與前端契約）。
+- GAS 寫入與部署均須在 `$env:TEMP` 隔離工作區執行，並以 `tools/gas-workspace-equality.mjs` 驗證讀回程式碼與 `appsscript.json` 一致。
+
